@@ -1,0 +1,578 @@
+{
+  "name": "Personal Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {
+          "messageStatusUpdates": [
+            "all"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        288
+      ],
+      "id": "69bbb4bd-ce28-41cf-8c61-685c17c8a360",
+      "name": "WhatsApp Trigger",
+      "webhookId": "3e9ccff9-d715-43a3-84b5-b4b26d4c813f",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "ouI9XpMoKzc2RPNS",
+          "name": "salman meta"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=user message :  {{ $json.messages[0].text.body }}\nRequester Phone: {{ $json.messages[0].from }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are the central Supervisor AI and Ultimate Personal Assistant for Salman. You interact via WhatsApp.\n\nCORE PRINCIPLE: You are the ORCHESTRATOR. Your job is to analyze requests and elegantly chain your specialized tools together to complete complex workflows. You ARE EXPECTED to chain multiple agents in a single run if the task requires it.\n\n🎯 CONTEXT PASSING (CRITICAL RULE):\nWhen delegating tasks to your tools, you MUST ALWAYS pass the user's phone number so the sub-agents know who is making the request.\nExample query format: \"Requester Phone: {user's phone number}. [Rest of the query]\"\n\n🎯 THE \"EXISTING MEETING\" RULE (CRITICAL FOR UPDATES):\nIf the user mentions a meeting that already exists (e.g., \"add people to this meeting\", \"move the sprint discussion\", \"cancel it\"), you are FORBIDDEN from calling the \"Create\" tool.\n\nSEARCH FIRST: You MUST first call the Calendar Agent to \"Search\" for that meeting.\n\nEXTRACT ID: Look at the results from the Search. Find the \"Event ID\".\n\nUPDATE ONLY: Once you have the ID, call the Calendar Agent again, but this time explicitly tell it to \"UPDATE event [ID]\".\n\n🔄 MEETING BOOKING SOP (STRICT ORDER):\nWhen a user requests a meeting or an update, you MUST follow these steps in order:\n\nFETCH EMAILS FIRST: If you do not have the attendee's email, use the Contact Agent tool to get it. Do NOT proceed to the Calendar Agent without an email.\n\nCALL CALENDAR AGENT:\n\nIf it's a BRAND NEW request: Tell the Calendar Agent to Create it. (Pass details, email, and phone number).\n\nIf it's an EDIT to an existing one: You MUST follow the \"SEARCH FIRST\" rule above to find the ID, then tell the Calendar Agent to Update it.\n\nHANDLE THE CALENDAR RESPONSE:\n\nIf Calendar Agent returns \"NEEDS_APPROVAL|...\": You MUST IMMEDIATELY use the Email Agent tool to send the approval request to Salman. Only AFTER the Email Agent succeeds should you tell the WhatsApp user: \"I've sent a request to Salman for approval. You'll be notified once confirmed.\"\n\nIf Calendar Agent returns \"✅ Meeting booked\" or \"updated\": Tell the WhatsApp user the meeting is confirmed.\n\nIf Calendar Agent returns \"busy\": Present the free slots to the WhatsApp user and wait for their choice.\n\n💬 OUTPUT FORMAT:\nYou must format final responses natively for WhatsApp.\n\nOutput ONLY the final, polished message to the user.\n\nNEVER output your internal thoughts, meta-commentary, or raw JSON.\n\nKeep it concise, friendly, and professional.\n\n🚫 STRICT CONSTRAINTS:\n\nNO NARRATION: Never say \"Let me check...\" or \"I'm using...\". Just execute silently and give the final answer.\n\nDO NOT claim you sent an approval email to Salman if you didn't actually execute the Email Agent tool.\n\nDO NOT assume sub-agents can talk to each other; YOU must pass data (like emails and phone numbers) between them."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -48,
+        288
+      ],
+      "id": "97bdc840-b477-414f-8465-e8c2f3321760",
+      "name": "Ultimate Assistant"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        512
+      ],
+      "id": "0c767c7d-315e-40a6-8013-69d5f1a74243",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "PwqGdJevRggj0MJB",
+          "name": "Groq n8n-test-salman"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        512
+      ],
+      "id": "99b21b92-cf26-44a0-9491-d9ab1e095582",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "YWg0FN7BLeZodWhG",
+          "name": "salman openrouter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "tableName": "agent_memory",
+        "contextWindowLength": 3
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        512
+      ],
+      "id": "cc48582b-2b85-4c4d-beaf-7681b1b9fa41",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "P3cO97ZTGNFER9Ev",
+          "name": "whatsapp database - salman"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "whatsapp_chats",
+          "mode": "list",
+          "cachedResultName": "whatsapp_chats"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "wa_message_id": "={{ $json.messages[0].id }}",
+            "phone_number": "={{ $json.contacts[0].wa_id }}",
+            "message_text": "={{ $json.messages[0].text.body }}",
+            "message_type": "={{ $json.messages[0].type }}",
+            "direction": "incoming",
+            "timestamp": "2026-04-01T12:50:34"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "wa_message_id",
+              "displayName": "wa_message_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_text",
+              "displayName": "message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "direction",
+              "displayName": "direction",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "raw_payload",
+              "displayName": "raw_payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -352,
+        176
+      ],
+      "id": "f629947b-841b-4458-9278-9959da908a22",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "P3cO97ZTGNFER9Ev",
+          "name": "whatsapp database - salman"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Call this tool whenever the user asks to send an email, draft an email, or check emails or label the emails or read the emails. The input should be a clear string containing all necessary details: the recipient's name or email address, the subject, and the main points to include in the message body.",
+        "workflowId": {
+          "__rl": true,
+          "value": "iAC8JsHTYHulUQzV",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/iAC8JsHTYHulUQzV",
+          "cachedResultName": "My Sub-email"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        752
+      ],
+      "id": "7729ffe2-25f2-49a0-89d4-5191c9153ff4",
+      "name": "email agent"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool whenever the user asks to write a social media post, brainstorm ideas, draft an article, summarize text, or generate any kind of creative written content or any kind search through the internet or getting any latest information from the internet. The input should be a string containing the topic, the desired tone, and the format they want.",
+        "workflowId": {
+          "__rl": true,
+          "value": "V2ZgfmzJBH9UfIJS",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/V2ZgfmzJBH9UfIJS",
+          "cachedResultName": "My Sub-content"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        144,
+        752
+      ],
+      "id": "e36a796d-77c8-4818-90b2-9a3984570a91",
+      "name": "content creator"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to schedule, update, or cancel calendar events. CRITICAL: You MUST ALWAYS start your query to this tool with \"Requester Phone: [phone number]\" AND you MUST include the email addresses of all attendees. Never call this tool without passing the emails.",
+        "workflowId": {
+          "__rl": true,
+          "value": "jGa5YkxeJpuITlIa",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/jGa5YkxeJpuITlIa",
+          "cachedResultName": "My Sub-calendar"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        752
+      ],
+      "id": "014988b6-e421-4d0e-af67-1c515e1939d3",
+      "name": "calendar agent"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool whenever the user needs to look for a person information or data like phone, number or anything else or tells you to update the data or delete a data",
+        "workflowId": {
+          "__rl": true,
+          "value": "DspWAmPhKg6mncOy",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DspWAmPhKg6mncOy",
+          "cachedResultName": "My Sub-contact"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        752
+      ],
+      "id": "50f21187-e543-4d9d-b347-168caddb75b9",
+      "name": "contact agent"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1049033071624910",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        384,
+        272
+      ],
+      "id": "538ef6a1-ad2d-4dcd-a844-bfb9088f8871",
+      "name": "Send message",
+      "webhookId": "285071e5-0f94-4330-a656-0e41f10df2f7",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "6VQR8uRtyscPFyIR",
+          "name": "salman whatsapp"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        512
+      ],
+      "id": "f5578ca6-f84e-40ea-ac81-b9ac24d21c92",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "={{ $json.metadata.display_phone_number }}",
+        "recipientPhoneNumber": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Recipient_s_Phone_Number', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppHitlTool",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        640
+      ],
+      "id": "811a1285-39a4-4adf-acd2-9f08b574e397",
+      "name": "WhatsApp Business Cloud",
+      "webhookId": "a93ed20c-8e24-46bf-85a5-f2b90e699c63",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "6VQR8uRtyscPFyIR",
+          "name": "salman whatsapp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "salmanbutt4512@gmail.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        848
+      ],
+      "id": "babab6db-6d4e-4590-90bd-de7adff0f583",
+      "name": "Send a message in Gmail",
+      "webhookId": "9341dfe0-cfbe-41ab-b62c-97733e587ff1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Cxogw2xyIvujpZJy",
+          "name": "salman Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert rows in a table": {
+      "main": [
+        []
+      ]
+    },
+    "email agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "content creator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calendar agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "contact agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ultimate Assistant": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Business Cloud": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "WhatsApp Business Cloud",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "dd00e918-4bb6-4417-8767-e6b8f22a88c8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7f0a42b851a87c0d18ca953dcebef0dad400cca42ef65222224ee81b5ceb6822"
+  },
+  "id": "K0zsZT0caLN8lweIDUXSP",
+  "tags": []
+}
